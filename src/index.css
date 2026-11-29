@@ -1,0 +1,37 @@
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #F5F2E9;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+/* PAISAURA API Demo Card */
+
+.api-demo-card {
+  margin-top: 25px;
+  background: #F1F5ED;
+  border: 1px solid #DCE7D3;
+  border-radius: 18px;
+  padding: 25px;
+}
+/* Remove Amount Input Arrows */
+
+input[name="amount"] {
+  -moz-appearance: textfield;
+}
+
+input[name="amount"]::-webkit-outer-spin-button,
+input[name="amount"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

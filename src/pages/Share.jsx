@@ -1,7 +1,13 @@
 import { useState } from 'react'
+import { sendFeedbackNotification } from '../lib/notifications'
 
 function Share() {
   const [message, setMessage] = useState('')
+  const [rating, setRating] = useState(0)
+  const [name, setName] = useState('')
+  const [feedback, setFeedback] = useState('')
+  const [suggestion, setSuggestion] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const shareLink = window.location.origin
 
@@ -36,6 +42,50 @@ function Share() {
       setMessage('Link copied successfully!')
     } catch {
       setMessage('Unable to copy the link.')
+    }
+  }
+
+  const handleFeedback = async (event) => {
+    event.preventDefault()
+
+    if (!rating && !feedback.trim() && !suggestion.trim()) {
+      setMessage('Please provide a rating or feedback before submitting.')
+      return
+    }
+
+    if (isSubmitting) return
+
+    setIsSubmitting(true)
+    setMessage('Submitting your feedback...')
+
+    try {
+      const result = await sendFeedbackNotification({
+        name: name.trim(),
+        rating: rating || null,
+        feedback: feedback.trim(),
+        suggestion: suggestion.trim()
+      })
+
+      if (!result?.saved) {
+        throw new Error('Feedback could not be saved.')
+      }
+
+      if (result.emailSent) {
+        setMessage('Thank you! Your feedback has been submitted successfully. ❤️')
+      } else {
+        setMessage('Your feedback was saved, but email notification could not be sent.')
+      }
+
+      setName('')
+      setRating(0)
+      setFeedback('')
+      setSuggestion('')
+
+    } catch (error) {
+      console.error('Feedback submission error:', error)
+      setMessage('Unable to submit feedback. Please try again.')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -75,6 +125,71 @@ function Share() {
         {message && (
           <p className="share-message">{message}</p>
         )}
+
+      </div>
+
+      <div className="feedback-card" style={{ position: 'relative', zIndex: 10 }}>
+        <h2>Rate Your PAISAURA Experience ⭐</h2>
+
+        <p>
+          Your feedback helps us make PAISAURA better.
+          Share your experience or suggest a new feature!
+        </p>
+
+        <form onSubmit={handleFeedback}>
+
+          <label htmlFor="feedback-name">Your Name (Optional)</label>
+          <input
+            id="feedback-name"
+            type="text"
+            placeholder="Enter your name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+
+          <label>Your Rating (Optional)</label>
+
+          <div className="feedback-stars">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                className={rating >= star ? 'selected' : ''}
+                onClick={() => setRating(star)}
+                aria-label={`Rate ${star} out of 5 stars`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+
+          <label htmlFor="feedback-message">Your Feedback (Optional)</label>
+          <textarea
+            id="feedback-message"
+            placeholder="How was your experience with PAISAURA?"
+            rows="4"
+            value={feedback}
+            onChange={(event) => setFeedback(event.target.value)}
+          />
+
+          <label htmlFor="feedback-suggestion">Suggestions for Updates (Optional)</label>
+          <textarea
+            id="feedback-suggestion"
+            placeholder="What features would you like to see in PAISAURA?"
+            rows="4"
+            value={suggestion}
+            onChange={(event) => setSuggestion(event.target.value)}
+          />
+
+          <button
+            type="submit"
+            className="feedback-submit-button"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Submitting...' : 'Submit Feedback'}
+          </button>
+
+        </form>
 
       </div>
 

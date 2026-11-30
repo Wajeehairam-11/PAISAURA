@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { useTransactions } from '../context/useTransactions'
 
-function Settings() {
 
-  const {
+function Settings() {
+  
+const {
   transactions,
   currency,
   setCurrency,
   rates,
   ratesLoading,
   ratesError,
-  isCurrencyAvailable
+  isCurrencyAvailable,
+  formatCurrency
 } = useTransactions()
 
   const [showConfirmation, setShowConfirmation] = useState(false)
@@ -61,6 +63,140 @@ const currencies = Object.keys(rates).sort()
 
     setMessage('Your data has been exported successfully!')
   }
+
+  // Export Word Report
+  const handleWordExport = async () => {
+
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    Table,
+    TableRow,
+    TableCell,
+    WidthType,
+    HeadingLevel,
+    AlignmentType
+  } = await import('docx')
+
+  const profile = JSON.parse(
+    localStorage.getItem('paisaura_profile') || '{}'
+   )
+
+    const totalIncome = transactions
+    .filter(item => item.type === 'income')
+    .reduce((total, item) => total + Number(item.amount), 0)
+
+    const totalExpenses = transactions
+    .filter(item => item.type === 'expense')
+    .reduce((total, item) => total + Number(item.amount), 0)
+
+    const totalBalance = totalIncome - totalExpenses
+
+    const transactionRows = [
+    new TableRow({
+      children: ['Title', 'Category', 'Date', 'Type', 'Amount'].map(
+        heading => new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: heading,
+                  bold: true
+                })
+              ]
+            })
+          ]
+        })
+      )
+    }),
+    
+    ...transactions.map(item =>
+      new TableRow({
+        children: [
+          item.title,
+          item.category,
+          item.date,
+          item.type,
+          formatCurrency(Number(item.amount))
+        ].map(value =>
+          new TableCell({
+            children: [
+              new Paragraph(String(value))
+            ]
+          })
+        )
+      })
+    )
+   ] 
+
+   const doc = new Document({
+
+    sections: [{
+      children: [
+
+        new Paragraph({
+          text: 'PAISAURA',
+          heading: HeadingLevel.TITLE,
+          alignment: AlignmentType.CENTER
+        }),
+
+        new Paragraph({
+          text: 'Financial Report',
+          alignment: AlignmentType.CENTER
+        }),
+
+        new Paragraph({
+          text: `Name: ${profile.name || 'Not provided'}`
+        }),
+
+        new Paragraph({ text: '' }),
+
+        new Paragraph({
+          text: 'Financial Summary',
+          heading: HeadingLevel.HEADING_1
+        }),
+
+        new Paragraph(`Total Income: ${formatCurrency(totalIncome)}`),
+
+        new Paragraph(`Total Expenses: ${formatCurrency(totalExpenses)}`),
+
+        new Paragraph(`Total Balance: ${formatCurrency(totalBalance)}`),
+
+        new Paragraph({ text: '' }),
+
+        new Paragraph({
+          text: 'Transaction History',
+          heading: HeadingLevel.HEADING_1
+        }),
+
+        new Table({
+          width: {
+            size: 100,
+            type: WidthType.PERCENTAGE
+          },
+          rows: transactionRows
+        })
+
+      ]
+    }]
+
+  })
+
+  const blob = await Packer.toBlob(doc)
+
+  const url = URL.createObjectURL(blob)
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'PAISAURA-Financial-Report.docx'
+  link.click()
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+  setMessage('Your Word report has been downloaded successfully!')
+}
 
   // Clear All Data
   const handleClearData = () => {
@@ -158,12 +294,33 @@ const currencies = Object.keys(rates).sort()
           </div>
         </div>
 
-        <button
-          className="settings-action-btn"
-          onClick={handleExport}
-        >
-          Download Data ↓
-        </button>
+        <div className="settings-download-section">
+
+  <div className="settings-download-item">
+    <h3>Financial Report</h3>
+    <p>Download your financial summary and transaction history in Word format.</p>
+
+    <button
+      className="settings-action-btn"
+      onClick={handleWordExport}
+    >
+      Download Report (Word) ↓
+    </button>
+  </div>
+
+  <div className="settings-download-item">
+    <h3>Data Backup</h3>
+    <p>Download a complete backup of your PAISAURA data in JSON format.</p>
+
+    <button
+      className="settings-action-btn"
+      onClick={handleExport}
+    >
+      Download Backup (JSON) ↓
+    </button>
+  </div>
+
+</div>
 
       </section>
 

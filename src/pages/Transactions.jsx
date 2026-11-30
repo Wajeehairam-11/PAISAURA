@@ -113,7 +113,19 @@ useEffect(() => {
           <p>Record your income and expenses effortlessly.</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={handleSubmit}
+          onKeyDown={(e) => {
+          if (
+             e.key === 'Enter' &&
+             e.target.tagName !== 'SELECT' &&
+             e.target.type !== 'button'
+           ) {
+           e.preventDefault()
+           e.currentTarget.requestSubmit()
+           }
+         }}
+        >
 
           <div className="form-group">
             <label>Transaction Title</label>
@@ -185,6 +197,7 @@ useEffect(() => {
               <button
                 type="button"
                 className={formData.type === 'income' ? 'type-btn income-selected' : 'type-btn'}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setFormData({
                   ...formData,
                   type: 'income'
@@ -196,6 +209,7 @@ useEffect(() => {
               <button
                 type="button"
                 className={formData.type === 'expense' ? 'type-btn expense-selected' : 'type-btn'}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setFormData({
                   ...formData,
                   type: 'expense'

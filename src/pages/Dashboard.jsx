@@ -142,9 +142,7 @@ const { incomePercentage, expensePercentage } = useMemo(() => {
 
         <div className="dashboard-user-date">
 
-  <h3>
-    {profile.name || 'User'} 
-  </h3>
+  {profile.name && <h3>{profile.name}</h3>}
 
   <div className="date-display">
     {today.toLocaleDateString('en-IN', {

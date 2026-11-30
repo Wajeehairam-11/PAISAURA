@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 
@@ -14,6 +14,13 @@ import { sendInstallationNotification } from './lib/notifications'
 import './App.css'
 
 function App() {
+
+  const [deferredPrompt, setDeferredPrompt] = useState(null)
+
+  const [isInstalled, setIsInstalled] = useState(
+    window.matchMedia('(display-mode: standalone)').matches ||
+    navigator.standalone === true
+  )
 
   useEffect(() => {
 
@@ -41,7 +48,6 @@ function App() {
       window.matchMedia('(display-mode: standalone)').matches ||
       navigator.standalone === true
 
-    // First time app opens in installed mode
     if (
       isStandalone &&
       !localStorage.getItem('paisaura_first_open_sent')
@@ -59,8 +65,15 @@ function App() {
         })
     }
 
-    // When user successfully installs the app
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault()
+      setDeferredPrompt(event)
+    }
+
     const handleAppInstalled = () => {
+
+      setIsInstalled(true)
+      setDeferredPrompt(null)
 
       if (localStorage.getItem('paisaura_install_sent')) return
 
@@ -75,16 +88,36 @@ function App() {
         .catch((error) => {
           console.error('Installation notification error:', error)
         })
-
     }
+
+    window.addEventListener(
+      'beforeinstallprompt',
+      handleBeforeInstallPrompt
+    )
 
     window.addEventListener('appinstalled', handleAppInstalled)
 
     return () => {
+      window.removeEventListener(
+        'beforeinstallprompt',
+        handleBeforeInstallPrompt
+      )
+
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
 
   }, [])
+
+  const handleInstall = async () => {
+
+    if (!deferredPrompt) return
+
+    deferredPrompt.prompt()
+
+    await deferredPrompt.userChoice
+
+    setDeferredPrompt(null)
+  }
 
   return (
     <BrowserRouter>
@@ -102,7 +135,17 @@ function App() {
               <Route path="/categories" element={<Categories />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/share" element={<Share />} />
+
+              <Route
+                path="/share"
+                element={
+                  <Share
+                    canInstall={!!deferredPrompt}
+                    onInstall={handleInstall}
+                    isInstalled={isInstalled}
+                  />
+                }
+              />
             </Routes>
 
             <Footer />

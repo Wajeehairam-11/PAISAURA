@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sendFeedbackNotification } from '../lib/notifications'
 
-function Share() {
+function Share({ canInstall, onInstall, isInstalled }) {
   const [message, setMessage] = useState('')
   const [rating, setRating] = useState(0)
   const [name, setName] = useState('')
@@ -10,6 +10,20 @@ function Share() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const shareLink = window.location.origin
+
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+
+  const handleInstallClick = () => {
+  if (isInstalled) {
+    setMessage('PAISAURA is already installed! ❤️')
+  } else if (canInstall) {
+    onInstall()
+  } else if (isIOS) {
+    setMessage('Open Safari Share menu → Add to Home Screen.')
+  } else {
+    setMessage('Open Chrome menu (⋮) and select Install app or Add to Home Screen.')
+  }
+ }
 
   const handleShare = async () => {
     const shareData = {
@@ -127,6 +141,25 @@ function Share() {
         )}
 
       </div>
+
+<div className="share-card install-card">
+
+  <div className="share-icon">📲</div>
+
+  <h2>Install PAISAURA</h2>
+
+  <p>
+    Add PAISAURA to your home screen for quick and easy access!
+  </p>
+
+  <button
+    className="share-button"
+    onClick={handleInstallClick}
+  >
+    {isInstalled ? '✓ PAISAURA Installed' : '⬇ Install PAISAURA'}
+  </button>
+
+</div>      
 
       <div className="feedback-card" style={{ position: 'relative', zIndex: 10 }}>
         <h2>Rate Your PAISAURA Experience ⭐</h2>

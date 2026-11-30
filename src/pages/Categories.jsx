@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTransactions } from '../context/useTransactions'
 
 function Categories() {
@@ -17,6 +17,12 @@ const {
 
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
+  const [selectedYear, setSelectedYear] = useState('all')
+  const availableYears = [
+  ...new Set(
+    transactions.map((item) => item.date.slice(0, 4))
+  )
+].sort((a, b) => b - a)
   const [editingId, setEditingId] = useState(null)
   const [editData, setEditData] = useState({})
 
@@ -28,8 +34,24 @@ const {
     const matchesFilter =
       filter === 'all' || item.type === filter
 
-    return matchesSearch && matchesFilter
+      const matchesYear =
+  selectedYear === 'all' ||
+  item.date.startsWith(selectedYear)
+
+    return matchesSearch && matchesFilter && matchesYear
   })
+
+const groupedTransactions = filteredTransactions.reduce((groups, item) => {
+  const year = item.date.slice(0, 4)
+
+  if (!groups[year]) {
+    groups[year] = []
+  }
+
+  groups[year].push(item)
+
+  return groups
+}, {})
 
   const handleEdit = (item) => {
   setEditingId(item.id)
@@ -108,6 +130,19 @@ const {
             <option value="expense">Expenses</option>
           </select>
 
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+           >
+           <option value="all">All Years</option>
+
+           {availableYears.map((year) => (
+           <option key={year} value={year}>
+            {year}
+            </option>
+            ))}
+          </select>
+
         </div>
 
         {filteredTransactions.length === 0 ? (
@@ -135,54 +170,66 @@ const {
                 </tr>
               </thead>
 
-              <tbody>
+             <tbody>
+  {Object.entries(groupedTransactions)
+    .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
+    .map(([year, yearTransactions]) => (
 
-                {filteredTransactions.map((item) => (
+      <Fragment key={year}>
 
-                  <tr key={item.id}>
+        <tr className="year-group-row">
+          <td colSpan="6">{year}</td>
+        </tr>
 
-                    <td>{item.title}</td>
+        {yearTransactions.map((item) => (
 
-                    <td>{item.category}</td>
+          <tr key={item.id}>
 
-                    <td>{item.date}</td>
+            <td>{item.title}</td>
 
-                    <td>
-                      <span className={`transaction-badge ${item.type}`}>
-                        {item.type}
-                      </span>
-                    </td>
+            <td>{item.category}</td>
 
-                    <td className={item.type === 'income' ? 'income-text' : 'expense-text'}>
-                      {item.type === 'income' ? '+' : '-'}
-                      {formatAmount(item.amount)}
-                    </td>
+            <td>{item.date}</td>
 
-                    <td>
-                      <div className="action-buttons">
+            <td>
+              <span className={`transaction-badge ${item.type}`}>
+                {item.type}
+              </span>
+            </td>
 
-                        <button
-                          className="edit-btn"
-                          onClick={() => handleEdit(item)}
-                        >
-                          Edit
-                        </button>
+            <td className={item.type === 'income' ? 'income-text' : 'expense-text'}>
+              {item.type === 'income' ? '+' : '-'}
+              {formatAmount(item.amount)}
+            </td>
 
-                        <button
-                          className="delete-btn"
-                          onClick={() => handleDelete(item.id)}
-                        >
-                          Delete
-                        </button>
+            <td>
+              <div className="action-buttons">
 
-                      </div>
-                    </td>
+                <button
+                  className="edit-btn"
+                  onClick={() => handleEdit(item)}
+                 >
+                  Edit
+                </button>
 
-                  </tr>
+                <button
+                  className="delete-btn"
+                  onClick={() => handleDelete(item.id)}
+                 >
+                  Delete
+             </button>
 
-                ))}
+             </div>
+           </td>
 
-              </tbody>
+           </tr>
+
+          ))}
+
+         </Fragment>
+
+         ))}
+    </tbody>
 
             </table>
 
@@ -191,6 +238,8 @@ const {
         )}
 
       </section>
+
+      
 
       {/* Mock API Sample Transactions */}
 

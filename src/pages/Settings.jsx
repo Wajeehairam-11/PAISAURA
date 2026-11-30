@@ -65,7 +65,7 @@ const currencies = Object.keys(rates).sort()
   }
 
   // Export Word Report
-  const handleWordExport = async () => {
+const handleWordExport = async () => {
 
   const {
     Document,
@@ -82,56 +82,117 @@ const currencies = Object.keys(rates).sort()
 
   const profile = JSON.parse(
     localStorage.getItem('paisaura_profile') || '{}'
-   )
+  )
 
-    const totalIncome = transactions
+  // Overall Financial Summary
+  const totalIncome = transactions
     .filter(item => item.type === 'income')
     .reduce((total, item) => total + Number(item.amount), 0)
 
-    const totalExpenses = transactions
+  const totalExpenses = transactions
     .filter(item => item.type === 'expense')
     .reduce((total, item) => total + Number(item.amount), 0)
 
-    const totalBalance = totalIncome - totalExpenses
+  const totalBalance = totalIncome - totalExpenses
 
-    const transactionRows = [
-    new TableRow({
-      children: ['Title', 'Category', 'Date', 'Type', 'Amount'].map(
-        heading => new TableCell({
-          children: [
-            new Paragraph({
+  // Group Transactions Year-wise
+  const groupedTransactions = transactions.reduce((groups, item) => {
+
+    const year = item.date.slice(0, 4)
+
+    if (!groups[year]) {
+      groups[year] = []
+    }
+
+    groups[year].push(item)
+
+    return groups
+
+  }, {})
+
+  const yearSections = Object.entries(groupedTransactions)
+    .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
+    .flatMap(([year, yearTransactions]) => {
+
+      const yearlyIncome = yearTransactions
+        .filter(item => item.type === 'income')
+        .reduce((total, item) => total + Number(item.amount), 0)
+
+      const yearlyExpenses = yearTransactions
+        .filter(item => item.type === 'expense')
+        .reduce((total, item) => total + Number(item.amount), 0)
+
+      const yearlyBalance = yearlyIncome - yearlyExpenses
+
+      const transactionRows = [
+
+        new TableRow({
+          children: ['Title', 'Category', 'Date', 'Type', 'Amount'].map(
+            heading => new TableCell({
               children: [
-                new TextRun({
-                  text: heading,
-                  bold: true
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: heading,
+                      bold: true
+                    })
+                  ]
                 })
               ]
             })
-          ]
-        })
-      )
-    }),
-    
-    ...transactions.map(item =>
-      new TableRow({
-        children: [
-          item.title,
-          item.category,
-          item.date,
-          item.type,
-          formatCurrency(Number(item.amount))
-        ].map(value =>
-          new TableCell({
+          )
+        }),
+
+        ...yearTransactions.map(item =>
+          new TableRow({
             children: [
-              new Paragraph(String(value))
-            ]
+              item.title,
+              item.category,
+              item.date,
+              item.type,
+              formatCurrency(Number(item.amount))
+            ].map(value =>
+              new TableCell({
+                children: [
+                  new Paragraph(String(value))
+                ]
+              })
+            )
           })
         )
-      })
-    )
-   ] 
 
-   const doc = new Document({
+      ]
+
+      return [
+
+        new Paragraph({
+          text: year,
+          heading: HeadingLevel.HEADING_1
+        }),
+
+        new Paragraph(`Total Income: ${formatCurrency(yearlyIncome)}`),
+
+        new Paragraph(`Total Expenses: ${formatCurrency(yearlyExpenses)}`),
+
+        new Paragraph(`Total Balance: ${formatCurrency(yearlyBalance)}`),
+
+        new Paragraph({ text: '' }),
+
+        new Table({
+          width: {
+            size: 100,
+            type: WidthType.PERCENTAGE
+          },
+          rows: transactionRows
+        }),
+
+        new Paragraph({ text: '' })
+
+      ]
+
+    })
+
+  const doc = new Document({
 
     sections: [{
       children: [
@@ -154,7 +215,7 @@ const currencies = Object.keys(rates).sort()
         new Paragraph({ text: '' }),
 
         new Paragraph({
-          text: 'Financial Summary',
+          text: 'Overall Financial Summary',
           heading: HeadingLevel.HEADING_1
         }),
 
@@ -167,17 +228,13 @@ const currencies = Object.keys(rates).sort()
         new Paragraph({ text: '' }),
 
         new Paragraph({
-          text: 'Transaction History',
+          text: 'Year-wise Transaction History',
           heading: HeadingLevel.HEADING_1
         }),
 
-        new Table({
-          width: {
-            size: 100,
-            type: WidthType.PERCENTAGE
-          },
-          rows: transactionRows
-        })
+        ...(yearSections.length > 0
+          ? yearSections
+          : [new Paragraph('No transactions recorded yet.')])
 
       ]
     }]

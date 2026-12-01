@@ -6,7 +6,7 @@ function Footer() {
       <p>Let Your Money Grow</p>
 
       <p className="developer-credit">
-        Developed with ❤️ by <strong>Shaik Wajeeha Iram</strong>
+       Designed & Developed by <strong>Shaik Wajeeha Iram</strong>
       </p>
 
       <small>© 2026 PAISAURA. All Rights Reserved.</small>
